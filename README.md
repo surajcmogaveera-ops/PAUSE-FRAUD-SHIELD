@@ -43,10 +43,10 @@ PAUSE 2.0 transforms **PAUSE — Your Pre-Scam Safety Shield** into an eight-wor
 ## Setup, Build & Testing
 
 ```bash
-npm install
-npm run dev       # Starts Express + Vite on http://localhost:3000
-npm run lint      # TypeScript check (tsc --noEmit)
-npm run build     # Production client bundle (vite build)
-npm test          # Runs all unit, API, security, and UI tests (tests/*.test.ts)
-NODE_ENV=production npm start
+bun install --frozen-lockfile
+bun run dev       # Starts Express + Vite on http://localhost:3000
+bun run lint      # TypeScript check (tsc --noEmit)
+bun run build     # Production client bundle (vite build)
+bun test          # Runs all unit, API, security, and UI tests (tests/*.test.ts)
+NODE_ENV=production bun start
 ```

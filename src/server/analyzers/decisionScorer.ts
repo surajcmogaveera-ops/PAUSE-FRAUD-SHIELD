@@ -1,9 +1,16 @@
+import type { Decisions } from '@google/genai';
 import type {
   DecisionEvaluationRequest,
   DecisionEvaluationResponse,
   DecisionNoulGate,
 } from '../../shared/types.ts';
 import { getV1BetaAiClient } from '../geminiClients.ts';
+
+export interface DecisionAiClient {
+  decisions: {
+    create(request: Decisions.CreateDecisionRequest): Promise<Decisions.CreateDecisionResponse>;
+  };
+}
 
 const NOUL_GATE_DEFINITIONS = [
   {
@@ -50,15 +57,15 @@ const SEVERITY_RUBRIC_CRITERIA = [
 
 export async function evaluateWithDecisionModel(
   input: DecisionEvaluationRequest,
+  decisionsAi: DecisionAiClient = getV1BetaAiClient(),
 ): Promise<DecisionEvaluationResponse> {
-  const decisionsAi = getV1BetaAiClient();
-
   const serializedInput = JSON.stringify({
     untrusted_submission: input.content,
     user_context_note: input.contextNote.trim() || 'None provided',
   });
 
-  const questions: Record<string, any> = {};
+  type DecisionQuestions = Decisions.CreateDecisionRequest['questions'];
+  const questions: DecisionQuestions = {};
 
   for (const gate of NOUL_GATE_DEFINITIONS) {
     questions[gate.id] = {

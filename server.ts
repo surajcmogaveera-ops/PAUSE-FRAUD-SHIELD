@@ -10,6 +10,7 @@ import { evaluateWithDecisionModel } from './src/server/analyzers/decisionScorer
 import {
   analyzeUploadedDocument,
   askUploadedDocumentQuestion,
+  validateDocumentPayload,
 } from './src/server/analyzers/documentAnalyzer.ts';
 import { verifyClaimWithGoogleSearch } from './src/server/analyzers/searchVerifier.ts';
 import { sendAdvisorChatMessage } from './src/server/analyzers/advisorChat.ts';
@@ -216,6 +217,12 @@ export async function createApp(options: CreateAppOptions = {}) {
         return;
       }
 
+      const uploadCheck = validateDocumentPayload(parsed.data.mimeType, parsed.data.base64Data);
+      if (!uploadCheck.ok) {
+        res.status(400).json({ error: uploadCheck.error });
+        return;
+      }
+
       try {
         const outcome = await analyzeUploadedDocument(parsed.data);
         res.json(outcome);
@@ -236,6 +243,12 @@ export async function createApp(options: CreateAppOptions = {}) {
         res.status(400).json({
           error: parsed.error.issues[0]?.message ?? 'Please provide a valid document question.',
         });
+        return;
+      }
+
+      const uploadCheck = validateDocumentPayload(parsed.data.mimeType, parsed.data.base64Data);
+      if (!uploadCheck.ok) {
+        res.status(400).json({ error: uploadCheck.error });
         return;
       }
 
@@ -357,6 +370,25 @@ export async function createApp(options: CreateAppOptions = {}) {
       }
     },
   );
+
+  app.use((err: unknown, _req: Request, res: Response, next: (error?: unknown) => void) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+
+    const status =
+      typeof err === 'object' && err !== null && 'status' in err && typeof err.status === 'number'
+        ? err.status
+        : 500;
+    const message =
+      status === 413
+        ? 'Request body exceeds the allowed size limit.'
+        : status === 400
+          ? 'Request body contains malformed JSON.'
+          : 'Request could not be processed.';
+    res.status(status).json({ error: message });
+  });
 
   if (useVite) {
     const { createServer: createViteServer } = await import('vite');

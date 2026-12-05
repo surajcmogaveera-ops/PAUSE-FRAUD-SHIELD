@@ -15,20 +15,28 @@ CRITICAL RULES:
 3. Remind users to verify official customer-care numbers and websites independently.
 4. Keep your response well-structured and easy to scan in plain English.`;
 
-export function sanitizeGroundingSources(groundingMetadata: any): {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+export function sanitizeGroundingSources(groundingMetadata: unknown): {
   sources: GroundingWebSource[];
   searchQueries: string[];
 } {
   const seen = new Set<string>();
   const sources: GroundingWebSource[] = [];
 
-  const chunks = Array.isArray(groundingMetadata?.groundingChunks)
-    ? groundingMetadata.groundingChunks
-    : [];
+  const metadata = isRecord(groundingMetadata) ? groundingMetadata : {};
+  const chunks = isUnknownArray(metadata.groundingChunks) ? metadata.groundingChunks : [];
 
   for (const chunk of chunks) {
-    const uri = chunk?.web?.uri;
-    const title = chunk?.web?.title;
+    if (!isRecord(chunk) || !isRecord(chunk.web)) continue;
+    const uri = chunk.web.uri;
+    const title = chunk.web.title;
     if (typeof uri !== 'string') continue;
     try {
       const parsed = new URL(uri);
@@ -44,8 +52,8 @@ export function sanitizeGroundingSources(groundingMetadata: any): {
     }
   }
 
-  const searchQueries = Array.isArray(groundingMetadata?.webSearchQueries)
-    ? groundingMetadata.webSearchQueries.filter((q: unknown): q is string => typeof q === 'string')
+  const searchQueries = isUnknownArray(metadata.webSearchQueries)
+    ? metadata.webSearchQueries.filter((query): query is string => typeof query === 'string')
     : [];
 
   return { sources, searchQueries };

@@ -113,6 +113,33 @@ export function validateDocumentPayload(
   return { ok: true, byteSize: buffer.length, cleanedBase64: cleaned };
 }
 
+export function parseDocumentAnalysisOutput(
+  rawText: string,
+  fileName: string,
+  mimeType: AllowedDocumentMime,
+  byteSize: number,
+): DocumentAnalysisResult {
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(rawText.trim());
+  } catch {
+    throw new Error('Document analysis output could not be parsed as valid JSON.');
+  }
+
+  const validated = DocumentAiRawSchema.safeParse(parsedJson);
+  if (!validated.success) {
+    throw new Error('Document analysis output failed schema validation.');
+  }
+
+  return {
+    fileName,
+    mimeType,
+    byteSize,
+    ...validated.data,
+    analyzedAt: new Date().toISOString(),
+  };
+}
+
 export async function analyzeUploadedDocument(
   input: DocumentAnalysisRequest,
 ): Promise<DocumentAnalysisResult> {
@@ -152,26 +179,7 @@ export async function analyzeUploadedDocument(
   if (!rawText) {
     throw new Error('Gemini did not return a document analysis response.');
   }
-
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(rawText.trim());
-  } catch {
-    throw new Error('Document analysis output could not be parsed as valid JSON.');
-  }
-
-  const validated = DocumentAiRawSchema.safeParse(parsedJson);
-  if (!validated.success) {
-    throw new Error('Document analysis output failed schema validation.');
-  }
-
-  return {
-    fileName: input.fileName,
-    mimeType: input.mimeType,
-    byteSize: checked.byteSize,
-    ...validated.data,
-    analyzedAt: new Date().toISOString(),
-  };
+  return parseDocumentAnalysisOutput(rawText, input.fileName, input.mimeType, checked.byteSize);
 }
 
 export async function askUploadedDocumentQuestion(

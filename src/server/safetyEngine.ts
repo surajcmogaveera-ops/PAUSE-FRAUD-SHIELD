@@ -174,7 +174,8 @@ export function inspectUrls(text: string): UrlInspection | null {
       );
     }
 
-    if (parts.length >= 4) {
+    const meaningfulSubdomainParts = parts[0] === 'www' ? parts.slice(1) : parts;
+    if (meaningfulSubdomainParts.length >= 4) {
       findings.push(
         `Contains many nested subdomains (${hostname}), which can make an unfamiliar site look like a trusted brand.`,
       );
